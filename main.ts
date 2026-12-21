@@ -1,39 +1,86 @@
-// Longest palindromic substring length per line, Manacher's algorithm O(n).
-// Manacher's keeps odd (d1) and even (d2) palindrome radii for every centre.
-// Inside the current rightmost palindrome, each radius is seeded from its
-// mirrored position instead of being expanded from scratch; best tracks the
-// longest length seen. An empty line answers 0.
-import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "fs";
-const d = process.env.MAKEFUN_INPUT_DIR || "/input";
-const o = process.env.MAKEFUN_OUTPUT_DIR || "/output";
-const f = readdirSync(d)[0];
-const s = readFileSync(d + "/" + f, "utf8");
-let lines = s.split("\n");
-if (lines.length && lines[lines.length - 1] === "") lines.pop();
-function lps(t: string): number {
-  const n = t.length;
+import { readdirSync, readFileSync, writeFileSync, mkdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+function longestPalindromeLength(s: string): number {
+  const n = s.length;
   if (n === 0) return 0;
-  let best = 1;
-  const d1 = new Int32Array(n);
-  let l = 0, r = -1;
+
+  const d1 = new Array<number>(n).fill(0);
+  let l = 0;
+  let r = -1;
   for (let i = 0; i < n; i++) {
     let k = i > r ? 1 : Math.min(d1[l + r - i], r - i + 1);
-    while (i - k >= 0 && i + k < n && t[i - k] === t[i + k]) k++;
+    while (i + k < n && i - k >= 0 && s.charCodeAt(i + k) === s.charCodeAt(i - k)) {
+      k++;
+    }
     d1[i] = k;
-    if (2 * k - 1 > best) best = 2 * k - 1;
-    if (i + k - 1 > r) { l = i - k + 1; r = i + k - 1; }
+    if (i + k - 1 > r) {
+      l = i - k + 1;
+      r = i + k - 1;
+    }
   }
-  const d2 = new Int32Array(n);
-  l = 0; r = -1;
+
+  const d2 = new Array<number>(n).fill(0);
+  l = 0;
+  r = -1;
   for (let i = 0; i < n; i++) {
     let k = i > r ? 0 : Math.min(d2[l + r - i + 1], r - i + 1);
-    while (i - k - 1 >= 0 && i + k < n && t[i - k - 1] === t[i + k]) k++;
+    while (i + k < n && i - k - 1 >= 0 && s.charCodeAt(i + k) === s.charCodeAt(i - k - 1)) {
+      k++;
+    }
     d2[i] = k;
-    if (2 * k > best) best = 2 * k;
-    if (i + k - 1 > r) { l = i - k; r = i + k - 1; }
+    if (i + k - 1 > r) {
+      l = i - k;
+      r = i + k - 1;
+    }
+  }
+
+  let best = 1;
+  for (let i = 0; i < n; i++) {
+    const odd = 2 * d1[i] - 1;
+    const even = 2 * d2[i];
+    if (odd > best) best = odd;
+    if (even > best) best = even;
   }
   return best;
 }
-const out = lines.map((ln) => String(lps(ln.endsWith("\r") ? ln.slice(0, -1) : ln)));
-mkdirSync(o, { recursive: true });
-writeFileSync(o + "/" + f.slice(0, -3) + ".out", out.length ? out.join("\n") + "\n" : "");
+
+function main(): void {
+  const inputDir = process.env.MAKEFUN_INPUT_DIR ?? "/input";
+  const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+
+  const inputName = readdirSync(inputDir).find((name) =>
+    statSync(join(inputDir, name)).isFile(),
+  );
+  if (inputName === undefined) {
+    throw new Error(`no input file found in ${inputDir}`);
+  }
+
+  const content = readFileSync(join(inputDir, inputName), "utf8");
+
+  let lines: string[];
+  if (content.length === 0) {
+    lines = [];
+  } else {
+    lines = content.split("\n");
+    if (lines[lines.length - 1] === "") {
+      lines.pop();
+    }
+  }
+
+  const answers = lines.map((line) => {
+    if (line.endsWith("\r")) {
+      line = line.slice(0, -1);
+    }
+    return String(longestPalindromeLength(line));
+  });
+
+  const outputName = inputName.endsWith(".in")
+    ? inputName.slice(0, -3) + ".out"
+    : inputName + ".out";
+
+  mkdirSync(outputDir, { recursive: true });
+  writeFileSync(join(outputDir, outputName), answers.length > 0 ? answers.join("\n") + "\n" : "");
+}
+
+main();
