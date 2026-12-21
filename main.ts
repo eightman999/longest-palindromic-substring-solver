@@ -1,4 +1,8 @@
 // Longest palindromic substring length per line, Manacher's algorithm O(n).
+// Manacher's keeps odd (d1) and even (d2) palindrome radii for every centre.
+// Inside the current rightmost palindrome, each radius is seeded from its
+// mirrored position instead of being expanded from scratch; best tracks the
+// longest length seen.
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "fs";
 const d = process.env.MAKEFUN_INPUT_DIR || "/input";
 const o = process.env.MAKEFUN_OUTPUT_DIR || "/output";
